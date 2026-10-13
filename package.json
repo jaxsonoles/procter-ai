@@ -15,6 +15,7 @@
     "ask": "bun src/cli.ts ask",
     "chat": "bun src/cli.ts chat",
     "mcp": "bun src/cli.ts mcp",
+    "ui": "bun src/cli.ts ui",
     "estimate": "bun src/cli.ts estimate",
     "plan": "bun src/cli.ts plan",
     "remind": "bun src/cli.ts remind",

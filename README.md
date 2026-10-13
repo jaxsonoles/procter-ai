@@ -67,6 +67,18 @@ bun run cli assignment "lab 2"   # everything about an assignment incl. attached
 bun run cli stats
 ```
 
+### Web UI
+
+```bash
+bun run ui                       # http://127.0.0.1:4317 (--port to change)
+```
+
+- **Today**: what to start today, ordered by urgency, with the at-risk warning, the next 7 days of planned hours, and time logging. Check an item to mark it done (Undo is in the toast).
+- **Week**: the planner's day-by-day board. The hours/day stepper re-plans live and is saved in your browser.
+- **Ask**: Claude answers with the knowledge-base tools when `ANTHROPIC_API_KEY` is set. Without a key, it shows search results.
+
+**Sync now** and **Estimate N new** run the same CLI commands. The server only listens on localhost.
+
 ### Time estimates & "when should I start?" (TypeSafe Jev)
 
 Set `TYPESAFE_API_KEY` in `.env`. Each `sync` then estimates new or changed assignments automatically. Assignments that haven't changed are not sent to Jev again.
