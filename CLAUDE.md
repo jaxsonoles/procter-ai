@@ -12,6 +12,7 @@ Layout:
 - `src/rag/`: chunker, embeddings (voyage/openai/none), indexer (content-hash incremental), hybrid search (FTS5 BM25 + vectors, RRF).
 - `src/tools.ts`: the single source of tool definitions, shared by `ask.ts` (Claude tool runner) and `mcp.ts`.
 - `src/estimate/`: time/difficulty estimator. `questions.ts` holds the TypeSafe Jev questions (typed judgments only, no math). `inputs.ts` builds the Jev state and code features. `model.ts` turns probabilities into hours. `calibrate.ts` learns from logged time. `plan.ts` does backward capacity scheduling. `remind.ts` sends notifications. Bump `ESTIMATOR_VERSION` when questions or the model change.
+- `src/ui/`: local web UI (`bun run ui`). `state.ts` builds one JSON snapshot from `buildPlan`. `server.ts` is a loopback-only `Bun.serve` with a small JSON API. `index.html` is the whole frontend (vanilla JS, no build).
 - `src/db/`: schema migrations (append to `MIGRATIONS`, never edit old entries) and the repo helpers.
 
 Conventions: documents are markdown, `(kind, source_id)` is unique, and raw Canvas JSON always goes to `canvas_objects` too.

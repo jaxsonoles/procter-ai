@@ -14,6 +14,10 @@ Canvas sync → SQLite archive + markdown documents → hybrid search → Claude
 - **Calibration** (`calibrate.ts`): shrunk per-type factors from logged time on finished work.
 - **Planning** (`plan.ts`): backward, capacity-aware scheduling with buffers. `remind.ts` sends a once-a-day desktop notification.
 
+## Phase 3: Local web UI (done)
+
+`src/ui/`: a loopback-only `Bun.serve` app with Today, Week, and Ask views over the same planner and tools as the CLI.
+
 ## Next
 
 1. **Validate on real data.** After a few weeks of `log` entries, compare estimates with actual time per task type. Adjust `HOURS_TABLE` and the multipliers, or check Jev answers that look wrong. If `instructions_complete` or `task_type` misfire, refine the question wording (Jev reads literally) and bump `ESTIMATOR_VERSION`.

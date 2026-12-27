@@ -9,6 +9,7 @@
  *   bun run chat                                    interactive Q&A with follow-ups
  *   bun run cli courses | upcoming [--course X] | assignment <id|name> | doc <id> | stats
  *   bun run mcp                                     MCP server for Claude Code / Desktop
+ *   bun run ui [--port 4317]                        local web UI
  *   bun run estimate [--course X] [--force]         Jev time/difficulty estimates for upcoming work
  *   bun run plan [--days 14]                        when to start each assignment
  *   bun run cli log <assignment> <time>             log actual time spent (calibrates estimates)
@@ -19,7 +20,7 @@ import { createInterface } from "node:readline/promises";
 import { CanvasClient } from "./canvas/client.ts";
 import { type Config, config, requireCanvasToken } from "./config.ts";
 import { openDb } from "./db/index.ts";
-import { DOC_KINDS, type DocKind, resolveCourse } from "./db/repo.ts";
+import { DOC_KINDS, type DocKind, logTime, resolveCourse, setAssignmentDone } from "./db/repo.ts";
 import { createEmbedder } from "./rag/embed.ts";
 import { indexDocuments, kindLabel } from "./rag/indexer.ts";
 import { search } from "./rag/search.ts";
@@ -59,6 +60,7 @@ async function main() {
       days: { type: "string" },
       note: { type: "string" },
       quiet: { type: "boolean", short: "q" },
+      port: { type: "string" },
     },
   });
   const text = positionals.join(" ").trim();
@@ -120,6 +122,13 @@ async function main() {
         console.log(`${r.estimated} estimated, ${r.cached} unchanged. See: bun run plan`);
       }
       break;
+    }
+
+    case "ui": {
+      const { startUi } = await import("./ui/server.ts");
+      const server = await startUi(db, cfg, planSettings(cfg), Number(values.port ?? 4317));
+      console.log(`${bold("procter UI")}  http://${server.hostname}:${server.port}  ${dim("(Ctrl+C to stop)")}`);
+      return;
     }
 
     case "index": {
@@ -257,13 +266,7 @@ ${missing.length} upcoming assignment(s) not estimated yet — run: bun run esti
             .get({ n: `%${ref}%` }) as { id: number } | null)?.id;
       if (!id) throw new Error(`No assignment matches "${ref}"`);
       const name = (db.query(`SELECT name FROM v_assignments WHERE id = $id`).get({ id }) as { name: string } | null)?.name ?? id;
-      db.query(`INSERT INTO time_logs (assignment_id, minutes, note, logged_at) VALUES ($id, $m, $note, $now)`).run({
-        id,
-        m: minutes,
-        note: values.note ?? null,
-        now: new Date().toISOString(),
-      });
-      const total = (db.query(`SELECT SUM(minutes) m FROM time_logs WHERE assignment_id = $id`).get({ id }) as { m: number }).m;
+      const total = logTime(db, id, minutes, values.note ?? null);
       console.log(`Logged ${(minutes / 60).toFixed(2)}h on ${name} (total ${(total / 60).toFixed(2)}h).`);
       break;
     }
@@ -281,13 +284,8 @@ ${missing.length} upcoming assignment(s) not estimated yet — run: bun run esti
             .get({ n: `%${text}%` }) as { id: number } | null)?.id;
       const row = id ? (db.query(`SELECT name FROM v_assignments WHERE id = $id`).get({ id }) as { name: string } | null) : null;
       if (!id || !row) throw new Error(`No assignment matches "${text}"`);
-      if (command === "done") {
-        db.query(`INSERT OR REPLACE INTO assignment_done (assignment_id, done_at) VALUES ($id, $t)`).run({ id, t: new Date().toISOString() });
-        console.log(`✓ Marked done: ${row.name}`);
-      } else {
-        db.query(`DELETE FROM assignment_done WHERE assignment_id = $id`).run({ id });
-        console.log(`Marked not done: ${row.name}`);
-      }
+      setAssignmentDone(db, id, command === "done");
+      console.log(command === "done" ? `✓ Marked done: ${row.name}` : `Marked not done: ${row.name}`);
       break;
     }
 
@@ -343,6 +341,7 @@ ${missing.length} upcoming assignment(s) not estimated yet — run: bun run esti
           "  bun run cli doc <document_id>                   Print a document",
           "  bun run cli stats                               What's in the knowledge base",
           "  bun run mcp                                     MCP server for Claude Code / Desktop",
+          "  bun run ui [--port 4317]                        Local web UI (today, week planner, ask)",
           "",
           bold("Planning (TypeSafe Jev)"),
           "  bun run estimate [-c course] [--force]          Estimate time & difficulty of upcoming assignments",

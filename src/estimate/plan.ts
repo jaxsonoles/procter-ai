@@ -22,6 +22,7 @@ export interface PlanSettings {
 export interface PlanItem {
   assignmentId: number;
   name: string;
+  courseId: number;
   course: string;
   dueAt: string;
   hoursNeeded: number;
@@ -71,6 +72,7 @@ export function buildPlan(db: DB, s: PlanSettings, opts: { courseId?: number; ho
     items.push({
       assignmentId: id,
       name: a.name,
+      courseId: a.course_id,
       course: courseName(db, a.course_id),
       dueAt: a.due_at,
       hoursNeeded: needed,

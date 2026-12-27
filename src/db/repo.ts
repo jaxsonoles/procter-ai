@@ -234,3 +234,20 @@ export function courseName(db: DB, courseId: number | null): string {
   if (!c) return `Course ${courseId}`;
   return c.course_code && !c.name.includes(c.course_code) ? `${c.course_code} — ${c.name}` : c.name;
 }
+
+/** Mark finished work by hand (the calendar feed has no submission status). */
+export function setAssignmentDone(db: DB, id: number, done: boolean) {
+  if (done) db.query(`INSERT OR REPLACE INTO assignment_done (assignment_id, done_at) VALUES ($id, $t)`).run({ id, t: new Date().toISOString() });
+  else db.query(`DELETE FROM assignment_done WHERE assignment_id = $id`).run({ id });
+}
+
+/** Record time actually spent; returns the assignment's total minutes. */
+export function logTime(db: DB, id: number, minutes: number, note: string | null = null): number {
+  db.query(`INSERT INTO time_logs (assignment_id, minutes, note, logged_at) VALUES ($id, $m, $note, $now)`).run({
+    id,
+    m: minutes,
+    note,
+    now: new Date().toISOString(),
+  });
+  return (db.query(`SELECT SUM(minutes) m FROM time_logs WHERE assignment_id = $id`).get({ id }) as { m: number }).m;
+}
