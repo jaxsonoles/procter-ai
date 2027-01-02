@@ -14,8 +14,8 @@ const MAX_DEPTH = 200;
 export function htmlToMarkdown(html: string | null | undefined): string {
   if (!html) return "";
   // Drop Canvas' screenreader-only/duplicated spans and scripts/styles before converting.
-  let cleaned = dropBetween(html, /<script/gi, /<\/script>/gi);
-  cleaned = dropBetween(cleaned, /<style/gi, /<\/style>/gi);
+  let cleaned = dropBetween(html, /<script/gi, /<\/script\b[^<>]*>/gi);
+  cleaned = dropBetween(cleaned, /<style/gi, /<\/style\b[^<>]*>/gi);
   cleaned = dropBetween(cleaned, /<span class="screenreader-only">/gi, /<\/span>/gi);
   cleaned = dropBetween(cleaned, /<!--/g, /-->/g);
   // A comment that never ends hides the rest of the page.
