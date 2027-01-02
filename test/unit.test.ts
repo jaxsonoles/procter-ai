@@ -58,3 +58,38 @@ describe("search helpers", () => {
     expect(dot(v, back)).toBeCloseTo(1, 5);
   });
 });
+
+describe("awkward HTML", () => {
+  const n = 20_000;
+  test.each([
+    ["unclosed spans", '<span class="screenreader-only">'.repeat(n)],
+    ["unclosed scripts", "<script".repeat(n)],
+    ["unclosed comments", "<!--".repeat(n)],
+    ["deep divs", "<div>".repeat(n)],
+    ["deep bold", "<b>".repeat(n)],
+  ])("%s convert quickly", (_name, html) => {
+    const t = performance.now();
+    htmlToMarkdown(html);
+    expect(performance.now() - t).toBeLessThan(3000);
+  });
+
+  test("unclosed file links are found quickly", () => {
+    const t = performance.now();
+    expect(findFileRefs('<a href="/files/1"'.repeat(n))).toHaveLength(1);
+    expect(performance.now() - t).toBeLessThan(3000);
+  });
+
+  test("a page that is too deep keeps its text", () => {
+    expect(htmlToMarkdown(`${"<div>".repeat(500)}Due <i>Friday</i>`)).toBe("Due Friday");
+  });
+
+  test("scripts, styles, comments and screenreader text are dropped", () => {
+    const html = '<p>a<script>x</script>b<style>y</style>c<!-- z -->d<span class="screenreader-only">w</span>e</p><script>v</script>';
+    expect(htmlToMarkdown(html)).toBe("abcde");
+  });
+
+  test("each file link keeps its own text", () => {
+    const html = '<a href="/x">no</a><a class="f" href="/files/1?wrap=1"><b>One</b>.pdf</a> <a href="/courses/2/files/3">Two</a>';
+    expect(findFileRefs(html).map((r) => [r.fileId, r.name])).toEqual([[1, "One.pdf"], [3, "Two"]]);
+  });
+});
