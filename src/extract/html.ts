@@ -17,7 +17,7 @@ export function htmlToMarkdown(html: string | null | undefined): string {
   let cleaned = dropBetween(html, /<script/gi, /<\/script\b[^<>]*>/gi);
   cleaned = dropBetween(cleaned, /<style/gi, /<\/style\b[^<>]*>/gi);
   cleaned = dropBetween(cleaned, /<span class="screenreader-only">/gi, /<\/span>/gi);
-  cleaned = dropBetween(cleaned, /<!--/g, /-->/g);
+  cleaned = dropBetween(cleaned, /<!--/g, /--!?>/g);
   // A comment that never ends hides the rest of the page.
   const open = cleaned.indexOf("<!--");
   if (open >= 0) cleaned = cleaned.slice(0, open);
