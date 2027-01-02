@@ -12,7 +12,8 @@ export function notify(title: string, body: string): boolean {
         "[Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime] | Out-Null",
         "[Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime] | Out-Null",
         "$x = New-Object Windows.Data.Xml.Dom.XmlDocument",
-        `$x.LoadXml('${xml.replace(/'/g, "''")}')`,
+        // PowerShell also ends a '…' string at a curly single quote, so double those too.
+        `$x.LoadXml('${xml.replace(/['\u2018-\u201b]/g, "$&$&")}')`,
         "$t = [Windows.UI.Notifications.ToastNotification]::new($x)",
         // Borrow PowerShell's registered AppUserModelID so the toast is allowed to show.
         "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe').Show($t)",
